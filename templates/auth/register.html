@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}注册 - 陈奕迅歌曲推荐{% endblock %}
+
+{% block content %}
+<main>
+    <section class="auth-page">
+        <div class="auth-card">
+            <h2>注册</h2>
+            <p class="auth-subtitle">加入我们，发现更多好歌</p>
+            <div id="register-error" class="auth-error hidden"></div>
+            <form id="register-form">
+                <div class="form-group">
+                    <label for="username">用户名</label>
+                    <input type="text" id="username" name="username" placeholder="至少3个字符" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label for="nickname">昵称（可选）</label>
+                    <input type="text" id="nickname" name="nickname" placeholder="给自己起个名字吧">
+                </div>
+                <div class="form-group">
+                    <label for="password">密码</label>
+                    <input type="password" id="password" name="password" placeholder="至少6个字符" required autocomplete="new-password">
+                </div>
+                <div class="form-group">
+                    <label for="password2">确认密码</label>
+                    <input type="password" id="password2" name="password2" placeholder="再次输入密码" required autocomplete="new-password">
+                </div>
+                <button type="submit" class="btn-primary btn-full">注册</button>
+            </form>
+            <p class="auth-switch">已有账号？<a href="/login/">去登录</a></p>
+        </div>
+    </section>
+</main>
+
+<script>
+document.getElementById('register-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const errorEl = document.getElementById('register-error');
+    errorEl.classList.add('hidden');
+
+    const password = document.getElementById('password').value;
+    const password2 = document.getElementById('password2').value;
+
+    if (password !== password2) {
+        errorEl.textContent = '两次输入的密码不一致';
+        errorEl.classList.remove('hidden');
+        return;
+    }
+
+    authFetch('/api/auth/register/', {
+        method: 'POST',
+        body: JSON.stringify({
+            username: document.getElementById('username').value,
+            password: password,
+            nickname: document.getElementById('nickname').value,
+        }),
+    })
+    .then(r => r.json().then(data => ({ ok: r.ok, data })))
+    .then(({ ok, data }) => {
+        if (!ok) {
+            errorEl.textContent = data.error || '注册失败';
+            errorEl.classList.remove('hidden');
+            return;
+        }
+        currentUser = data.user;
+        updateNav();
+        window.location.href = '/';
+    })
+    .catch(() => {
+        errorEl.textContent = '网络错误，请重试';
+        errorEl.classList.remove('hidden');
+    });
+});
+</script>
+{% endblock %}

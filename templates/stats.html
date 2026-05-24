@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}数据可视化 - 陈奕迅歌曲推荐{% endblock %}
+
+{% block content %}
+<main class="stats-page">
+    <section class="stats-header">
+        <h2>陈奕迅音乐数据</h2>
+        <p>用数据探索 Eason 的音乐世界</p>
+    </section>
+
+    <div class="stats-grid">
+        <!-- Word Cloud -->
+        <div class="stats-card stats-card-wide">
+            <h3>歌词词云</h3>
+            <p class="stats-desc">陈奕迅歌词中出现最多的词汇</p>
+            <div id="wordcloud-loading" class="loading">
+                <div class="spinner"></div>
+                <span>加载中...</span>
+            </div>
+            <canvas id="wordcloud-canvas" width="900" height="500" style="display:none"></canvas>
+        </div>
+
+        <!-- Career Timeline -->
+        <div class="stats-card stats-card-wide">
+            <h3>职业生涯时间线</h3>
+            <p class="stats-desc">各专辑平均热度</p>
+            <div class="chart-container chart-container-wide">
+                <canvas id="timeline-chart"></canvas>
+            </div>
+        </div>
+
+        <!-- Style Distribution -->
+        <div class="stats-card">
+            <h3>风格分布</h3>
+            <p class="stats-desc">歌曲风格标签分布</p>
+            <div class="chart-container">
+                <canvas id="style-chart"></canvas>
+            </div>
+        </div>
+
+        <!-- Album Popularity Trend -->
+        <div class="stats-card stats-card-wide">
+            <h3>专辑热度趋势</h3>
+            <p class="stats-desc">各专辑平均热度变化</p>
+            <div class="chart-container chart-container-wide">
+                <canvas id="popularity-chart"></canvas>
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/wordcloud"></script>
+<script src="{% static 'js/stats.js' %}"></script>
+{% endblock %}

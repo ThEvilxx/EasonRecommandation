@@ -1,0 +1,155 @@
+import re
+
+from django.core.management.base import BaseCommand
+from songs.models import Song, StyleTag
+
+
+# ========== 情感/氛围维度（7 个，优化现有）==========
+
+STYLE_KEYWORDS = {
+    '抒情': [
+        '思念', '想念', '寂寞', '孤独', '温柔', '依偎', '陪伴', '牵挂',
+        '等待', '守候', '倾诉', '呢喃', '情歌', '深情', '眷恋', '不舍',
+        '眼泪', '泪水', '流泪', '心事', '心酸', '心疼',
+    ],
+    '伤感': [
+        '眼泪', '分手', '失去', '遗憾', '放手', '落泪', '心碎', '绝望',
+        '离别', '辜负', '凋零', '告别', '离开', '背影', '伤心', '难过',
+        '痛苦', '悲伤', '哭泣', '泪流', '撕裂', '破碎',
+    ],
+    '浪漫': [
+        '拥抱', '亲吻', '温柔', '浪漫', '玫瑰', '约会', '月光', '星空',
+        '晚风', '海边', '夕阳', '牵手', '相依', '甜蜜', '月亮', '星星',
+        '花香', '情书', '告白', '心动', '初恋',
+    ],
+    '摇滚': [
+        '呐喊', '摇滚', '冲破', '燃烧', '热血', '不羁', '反抗', '打破',
+        '挣脱', '咆哮', '战斗', '嘶吼', '叛逆', '狂野', '爆发', '力量',
+        '节奏', '吉他', '鼓点', '贝斯',
+    ],
+    '励志': [
+        '梦想', '坚持', '勇敢', '希望', '相信', '力量', '不服输', '站起来',
+        '前行', '出发', '远方', '征途', '不放弃', '永不', '奋斗', '坚强',
+        '勇气', '信念', '毅力', '挑战', '超越',
+    ],
+    '怀旧': [
+        '童年', '过去', '从前', '那年', '时光', '记忆', '往事', '岁月',
+        '曾经', '泛黄', '回忆', '昨天', '小时候', '年少', '旧日', '老歌',
+        '青春', '校园', '操场', '黑板', '毕业', '同学',
+    ],
+    '都市': [
+        '城市', '霓虹', '夜晚', '地铁', '人潮', '写字楼', '加班', '夜归',
+        '酒吧', '路灯', '天桥', '街头', '繁华', '喧嚣', '车流', '高楼',
+        '公寓', '出租屋', '咖啡', '便利店',
+    ],
+}
+
+# ========== 曲风/语言维度（6 个，新增）==========
+
+GENRE_KEYWORDS = {
+    '流行': [
+        '旋律', '副歌', '节拍', '流行', '传唱', '耳畔', '哼唱',
+        '单曲', '榜单', '热播',
+    ],
+    'R&B': [
+        '节奏', '灵魂', '转音', '律动', 'groove', '蓝调',
+        '蓝调', '即兴', '说唱', '饶舌',
+    ],
+    '民谣': [
+        '吉他', '民谣', '远方', '旅途', '流浪', '姑娘', '南方', '北方',
+        '小镇', '村庄', '田野', '炊烟', '老树', '牧歌',
+    ],
+    '电子': [
+        '电子', '合成器', '夜店', '舞池', '节拍', 'DJ',
+        '霓虹灯', '激光', '派对', '电音',
+    ],
+    '影视原声': [
+        '电影', '主题曲', '插曲', '片尾', '原声', '剧情', '银幕',
+        '上映', '票房', '导演',
+    ],
+}
+
+CANTONESE_PATTERNS = [
+    '嘅', '唔', '咗', '啲', '喺', '冇', '佢', '哋', '嘢', '嚟',
+    '攞', '揾', '睇', '谂', '嗌', '嬲', '瞓', '食', '饮', '倾',
+]
+
+# 需要从歌词中去除的 LRC 元数据标签
+METADATA_RE = re.compile(
+    r'\[(?:作词|作曲|编曲|监制|制作人|填词|谱曲|改编|混音|录音|和声|OP|SP|来源|翻译)[^\]]*\]'
+)
+TIMESTAMP_RE = re.compile(r'\[\d{2}:\d{2}\.\d{2,3}\]')
+
+# 阈值：至少命中 N 个关键词才打标签
+THRESHOLD = 2
+
+
+class Command(BaseCommand):
+    help = '根据歌词关键词自动为歌曲分配风格标签（改进版：阈值≥2 + 曲风维度）'
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            '--clear', action='store_true',
+            help='清除已有标签后重新分类（默认追加）',
+        )
+
+    def handle(self, *args, **options):
+        clear = options['clear']
+
+        # 创建所有需要的 StyleTag（情感 + 曲风 + 粤语经典）
+        all_tag_names = list(STYLE_KEYWORDS.keys()) + list(GENRE_KEYWORDS.keys()) + ['粤语经典']
+        tag_objs = {}
+        for name in all_tag_names:
+            tag, _ = StyleTag.objects.get_or_create(name=name)
+            tag_objs[name] = tag
+
+        if clear:
+            for song in Song.objects.all():
+                song.style_tags.clear()
+            self.stdout.write('已清除所有标签')
+
+        songs = Song.objects.exclude(lyrics_text='')
+        total = songs.count()
+        tagged_count = 0
+
+        for i, song in enumerate(songs):
+            lyrics = song.lyrics_text
+            # 去除 LRC 时间戳和元数据标签后再做关键词匹配
+            clean = TIMESTAMP_RE.sub('', lyrics)
+            clean = METADATA_RE.sub('', clean)
+
+            matched_tags = []
+
+            # 情感/氛围标签（阈值 ≥2）
+            for tag_name, keywords in STYLE_KEYWORDS.items():
+                hits = sum(1 for kw in keywords if kw in clean)
+                if hits >= THRESHOLD:
+                    matched_tags.append(tag_name)
+
+            # 曲风/语言标签（阈值 ≥2）
+            for tag_name, keywords in GENRE_KEYWORDS.items():
+                hits = sum(1 for kw in keywords if kw in clean)
+                if hits >= THRESHOLD:
+                    matched_tags.append(tag_name)
+
+            # 粤语检测（保留原有规则：≥2 个粤语特征字）
+            cantonese_hits = sum(1 for p in CANTONESE_PATTERNS if p in clean)
+            if cantonese_hits >= 2:
+                matched_tags.append('粤语经典')
+
+            # 影视原声：额外检查专辑名
+            if song.album and any(kw in song.album.name for kw in ['电影', '原声', 'soundtrack', 'OST']):
+                if '影视原声' not in matched_tags:
+                    matched_tags.append('影视原声')
+
+            if matched_tags:
+                for tag_name in matched_tags:
+                    song.style_tags.add(tag_objs[tag_name])
+                tagged_count += 1
+
+            if (i + 1) % 100 == 0:
+                self.stdout.write(f'  进度: {i + 1}/{total}')
+
+        self.stdout.write(self.style.SUCCESS(
+            f'完成! 处理 {total} 首歌, {tagged_count} 首已分配标签'
+        ))

@@ -1,0 +1,7 @@
+Django>=4.2,<5.1
+pyncm>=1.6.8
+whitenoise>=6.5
+jieba>=0.42
+openai>=1.0.0
+python-dotenv>=1.0
+

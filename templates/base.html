@@ -1,0 +1,123 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-hans">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}陈奕迅歌曲推荐{% endblock %}</title>
+    <link href="https://fonts.loli.net/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="nav-bar">
+        <div class="nav-inner">
+            <a href="/" class="nav-logo">🎵 陈奕迅歌曲推荐</a>
+            <div class="nav-links" id="nav-links">
+                <a href="/" class="nav-link">首页</a>
+                <a href="/game/" class="nav-link">猜歌</a>
+                <a href="/stats/" class="nav-link">数据</a>
+                <span id="nav-auth-playlists" style="display:none"><a href="/playlists/" class="nav-link">歌单</a></span>
+                <span id="nav-auth-favorites" style="display:none"><a href="/favorites/" class="nav-link">收藏</a></span>
+                <a href="/feedback/" class="nav-link">反馈</a>
+                <span id="nav-auth"></span>
+            </div>
+        </div>
+    </nav>
+
+    <div style="display:none">{% csrf_token %}</div>
+    {% block content %}{% endblock %}
+
+    <script>
+        // CSRF token helper
+        function getCookie(name) {
+            const cookies = document.cookie.split(';');
+            for (let c of cookies) {
+                c = c.trim();
+                if (c.startsWith(name + '=')) {
+                    return decodeURIComponent(c.substring(name.length + 1));
+                }
+            }
+            return '';
+        }
+
+        // Auth-aware fetch wrapper
+        function authFetch(url, options = {}) {
+            const defaults = {
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+            };
+            if (options.method && options.method !== 'GET') {
+                defaults.headers['X-CSRFToken'] = getCookie('csrftoken');
+            }
+            return fetch(url, { ...defaults, ...options, headers: { ...defaults.headers, ...(options.headers || {}) } });
+        }
+
+        // Check auth state and update nav
+        let currentUser = null;
+        function updateNav() {
+            const authEl = document.getElementById('nav-auth');
+            const playlistsEl = document.getElementById('nav-auth-playlists');
+            const favoritesEl = document.getElementById('nav-auth-favorites');
+            if (!authEl) return;
+            if (currentUser) {
+                authEl.innerHTML = `
+                    <a href="/profile/" class="nav-link nav-user">${currentUser.nickname || currentUser.username}</a>
+                    <a href="#" class="nav-link nav-logout" onclick="doLogout(event)">退出</a>
+                `;
+                if (playlistsEl) playlistsEl.style.display = '';
+                if (favoritesEl) favoritesEl.style.display = '';
+            } else {
+                authEl.innerHTML = `
+                    <a href="/login/" class="nav-link">登录</a>
+                    <a href="/register/" class="nav-link nav-register">注册</a>
+                `;
+                if (playlistsEl) playlistsEl.style.display = 'none';
+                if (favoritesEl) favoritesEl.style.display = 'none';
+            }
+        }
+
+        function doLogout(e) {
+            e.preventDefault();
+            authFetch('/api/auth/logout/', { method: 'POST' })
+                .then(r => r.json())
+                .then(() => {
+                    currentUser = null;
+                    updateNav();
+                    window.location.href = '/';
+                });
+        }
+
+        // Check auth on page load (expose Promise for pages that need to wait)
+        window.authReady = authFetch('/api/auth/me/')
+            .then(r => {
+                if (r.ok) return r.json();
+                return null;
+            })
+            .then(data => {
+                if (data && data.user) {
+                    currentUser = data.user;
+                }
+                updateNav();
+                return currentUser;
+            })
+            .catch(() => {
+                updateNav();
+                return null;
+            });
+
+        // Global toast notification
+        function showToast(msg) {
+            const existing = document.querySelector('.toast');
+            if (existing) existing.remove();
+            const t = document.createElement('div');
+            t.className = 'toast';
+            t.textContent = msg;
+            document.body.appendChild(t);
+            setTimeout(() => t.remove(), 2000);
+        }
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

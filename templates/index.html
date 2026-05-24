@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+    <!-- Hero -->
+    <section class="hero">
+        <div class="hero-inner">
+            <h1>陈奕迅歌曲推荐</h1>
+            <p>输入歌词、调节热度、选择风格 — 找到你想听的那首歌</p>
+        </div>
+    </section>
+
+    <!-- Daily Recommendation -->
+    <div class="daily-banner" id="daily-banner" style="display:none">
+        <div class="daily-inner">
+            <span class="daily-label">今日推荐</span>
+            <span class="daily-song" id="daily-song-name"></span>
+            <span class="daily-album" id="daily-song-album"></span>
+            <button class="daily-play" id="daily-play-btn">查看详情</button>
+        </div>
+    </div>
+
+    <!-- Filter Panel -->
+    <main>
+        <section class="filter-panel">
+            <!-- Keyword -->
+            <div class="filter-group search-group">
+                <input type="text" id="keyword" placeholder="搜索歌词或歌名..." autocomplete="off">
+            </div>
+
+            <!-- Popularity -->
+            <div class="filter-group">
+                <label>热度范围 <span id="popularity-display" class="range-value">0 - 100</span></label>
+                <div class="dual-range">
+                    <input type="range" id="popularity-min" min="0" max="100" value="0">
+                    <input type="range" id="popularity-max" min="0" max="100" value="100">
+                </div>
+            </div>
+
+            <!-- Year -->
+            <div class="filter-group">
+                <label>发行年份 <span id="year-display" class="range-value">-</span></label>
+                <div class="dual-range year-range">
+                    <input type="range" id="year-min" min="1990" max="2025" value="1990">
+                    <input type="range" id="year-max" min="1990" max="2025" value="2025">
+                </div>
+            </div>
+
+            <!-- Album Search -->
+            <div class="filter-group">
+                <label>专辑搜索</label>
+                <div class="album-search">
+                    <input type="text" id="album-filter" placeholder="输入专辑名称..." autocomplete="off">
+                    <div id="album-suggestions" class="album-suggestions hidden"></div>
+                </div>
+            </div>
+
+            <!-- Style Tags -->
+            <div class="filter-group">
+                <label>风格标签</label>
+                <div id="style-chips" class="style-chips"></div>
+            </div>
+
+            <!-- Buttons -->
+            <div class="filter-actions">
+                <button id="search-btn" class="btn-primary">搜索</button>
+                <button id="reset-btn" class="btn-secondary">重置</button>
+            </div>
+        </section>
+
+        <!-- Results -->
+        <section class="results-section">
+            <p id="result-count" class="result-count"></p>
+            <div id="song-list" class="song-grid"></div>
+            <div id="loading" class="loading hidden">
+                <div class="spinner"></div>
+                <span>搜索中...</span>
+            </div>
+        </section>
+    </main>
+
+    <!-- Song Detail Modal -->
+    <div id="modal" class="modal hidden">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content">
+            <button class="modal-close">&times;</button>
+            <div class="modal-body">
+                <div class="modal-header-info">
+                    <img id="modal-cover" class="modal-cover" src="" alt="">
+                    <div class="modal-meta">
+                        <h2 id="modal-title"></h2>
+                        <p id="modal-album" class="modal-album"></p>
+                        <p id="modal-duration" class="modal-duration"></p>
+                        <div id="modal-tags" class="modal-tags"></div>
+                    </div>
+                </div>
+                <div id="modal-player-wrap" class="modal-player-wrap"></div>
+                <div class="modal-lyrics-section">
+                    <h3>歌词</h3>
+                    <pre id="modal-lyrics" class="modal-lyrics"></pre>
+                </div>
+                <div class="modal-actions">
+                    <div class="modal-actions-primary">
+                        <a id="modal-listen-btn" class="btn-capsule btn-capsule-listen" href="#" target="_blank" rel="noopener">
+                            <span class="btn-icon">🎵</span> 在线试听
+                        </a>
+                        <a id="modal-official-btn" class="btn-capsule" href="#" target="_blank" rel="noopener">
+                            <span class="btn-icon">🌐</span> 官方页面
+                        </a>
+                    </div>
+                    <div class="modal-actions-secondary">
+                        <button id="modal-fav-btn" class="btn-icon-round" title="收藏">❤️</button>
+                        <button id="modal-playlist-btn" class="btn-icon-round" title="加入歌单">📋</button>
+                        <button id="modal-quote-btn" class="btn-icon-round" title="生成金句卡片">✨</button>
+                        <button id="modal-share-btn" class="btn-icon-round" title="复制分享链接">🔗</button>
+                        <button id="modal-similar-btn" class="btn-icon-round" title="相似歌曲">🔍</button>
+                    </div>
+                </div>
+                <p class="listen-hint">如无法播放，系因该歌曲受版权保护暂不支持外链试听，您可通过右侧"官方页面"前往网易云音乐查看</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quote Card Modal -->
+    <div id="quote-modal" class="modal hidden">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content quote-modal-content">
+            <button class="modal-close" id="quote-close">&times;</button>
+            <div class="modal-body">
+                <h3>歌词金句卡片</h3>
+                <p class="quote-hint">点击歌词行选择要包含的内容</p>
+                <div id="quote-lines" class="quote-lines"></div>
+                <div id="quote-preview" class="quote-preview">
+                    <div id="quote-card" class="quote-card">
+                        <div id="quote-text" class="quote-text"></div>
+                        <div id="quote-info" class="quote-info"></div>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button id="quote-download" class="btn-primary btn-modal-action">下载图片</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if auto_open_song_id %}
+    <script>
+        window.__autoOpenSongId = {{ auto_open_song_id }};
+    </script>
+    {% endif %}
+{% endblock %}
+
+{% block extra_js %}
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas"></script>
+    <script src="{% static 'js/app.js' %}"></script>
+{% endblock %}

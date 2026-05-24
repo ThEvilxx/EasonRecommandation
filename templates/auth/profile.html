@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}个人资料 - 陈奕迅歌曲推荐{% endblock %}
+
+{% block content %}
+<main>
+    <section class="auth-page">
+        <div class="auth-card auth-card-wide">
+            <h2>个人资料</h2>
+            <div id="profile-error" class="auth-error hidden"></div>
+            <div id="profile-success" class="auth-success hidden"></div>
+            <div id="profile-loading" class="loading">
+                <div class="spinner"></div>
+                <span>加载中...</span>
+            </div>
+            <form id="profile-form" class="hidden">
+                <div class="form-group">
+                    <label for="username">用户名</label>
+                    <input type="text" id="username" disabled>
+                </div>
+                <div class="form-group">
+                    <label for="nickname">昵称</label>
+                    <input type="text" id="nickname" placeholder="给自己起个名字吧">
+                </div>
+                <div class="form-group">
+                    <label for="avatar_url">头像链接</label>
+                    <input type="url" id="avatar_url" placeholder="https://example.com/avatar.jpg">
+                </div>
+                <div class="form-group">
+                    <label for="bio">个人简介</label>
+                    <textarea id="bio" rows="3" placeholder="介绍一下自己吧..." maxlength="200"></textarea>
+                </div>
+                <button type="submit" class="btn-primary btn-full">保存修改</button>
+            </form>
+        </div>
+    </section>
+</main>
+
+<script>
+(function() {
+    const form = document.getElementById('profile-form');
+    const loadingEl = document.getElementById('profile-loading');
+    const errorEl = document.getElementById('profile-error');
+    const successEl = document.getElementById('profile-success');
+
+    // Load profile data
+    authFetch('/api/auth/me/')
+        .then(r => {
+            if (!r.ok) {
+                window.location.href = '/login/';
+                return null;
+            }
+            return r.json();
+        })
+        .then(data => {
+            if (!data) return;
+            loadingEl.classList.add('hidden');
+            form.classList.remove('hidden');
+            document.getElementById('username').value = data.user.username;
+            document.getElementById('nickname').value = data.user.nickname || '';
+            document.getElementById('avatar_url').value = data.user.avatar_url || '';
+            document.getElementById('bio').value = data.user.bio || '';
+        });
+
+    // Save profile
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        errorEl.classList.add('hidden');
+        successEl.classList.add('hidden');
+
+        authFetch('/api/auth/me/update/', {
+            method: 'PATCH',
+            body: JSON.stringify({
+                nickname: document.getElementById('nickname').value,
+                avatar_url: document.getElementById('avatar_url').value,
+                bio: document.getElementById('bio').value,
+            }),
+        })
+        .then(r => r.json().then(data => ({ ok: r.ok, data })))
+        .then(({ ok, data }) => {
+            if (!ok) {
+                errorEl.textContent = data.error || '保存失败';
+                errorEl.classList.remove('hidden');
+                return;
+            }
+            currentUser = data.user;
+            updateNav();
+            successEl.textContent = '保存成功！';
+            successEl.classList.remove('hidden');
+        })
+        .catch(() => {
+            errorEl.textContent = '网络错误，请重试';
+            errorEl.classList.remove('hidden');
+        });
+    });
+})();
+</script>
+{% endblock %}
