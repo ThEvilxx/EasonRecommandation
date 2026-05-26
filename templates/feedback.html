@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}用户反馈 - 陈奕迅歌曲推荐{% endblock %}
+
+{% block content %}
+<main class="stats-page" style="max-width:640px">
+    <section class="stats-header">
+        <h2>用户反馈</h2>
+        <p>遇到任何问题或有改进建议，欢迎告诉我们</p>
+    </section>
+
+    <div id="feedback-login-hint" class="feedback-hint hidden">
+        <p>请先<a href="/login/">登录</a>后提交反馈</p>
+    </div>
+
+    <div id="feedback-form-wrap" class="feedback-form-wrap hidden">
+        <textarea id="feedback-input" class="feedback-input" placeholder="描述你遇到的问题或建议…" maxlength="1000" rows="4"></textarea>
+        <div class="feedback-actions">
+            <span id="feedback-count" class="feedback-count">0 / 1000</span>
+            <button id="feedback-submit" class="btn-primary">提交反馈</button>
+        </div>
+        <p id="feedback-msg" class="feedback-msg hidden"></p>
+    </div>
+
+    <section class="feedback-list-section">
+        <h3>公开留言</h3>
+        <div id="feedback-list" class="feedback-list">
+            <div class="loading"><div class="spinner"></div><span>加载中...</span></div>
+        </div>
+    </section>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/feedback.js' %}"></script>
+{% endblock %}

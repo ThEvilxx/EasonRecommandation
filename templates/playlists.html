@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}我的歌单 - 陈奕迅歌曲推荐{% endblock %}
+
+{% block content %}
+<main class="stats-page">
+    <section class="stats-header">
+        <h2>我的歌单</h2>
+        <p>管理你的私人歌单</p>
+    </section>
+
+    <div class="playlist-actions-bar">
+        <button id="create-playlist-btn" class="btn-primary">+ 创建歌单</button>
+    </div>
+
+    <div id="playlists-loading" class="loading">
+        <div class="spinner"></div>
+        <span>加载中...</span>
+    </div>
+
+    <div id="playlists-list" class="playlists-grid"></div>
+
+    <div id="playlists-empty" class="playlists-empty hidden">
+        <p>你还没有歌单</p>
+        <p class="playlists-empty-hint">点击上方按钮创建你的第一个歌单</p>
+    </div>
+</main>
+
+<!-- Playlist Detail Modal -->
+<div id="playlist-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+        <button class="modal-close" id="playlist-modal-close">&times;</button>
+        <div class="modal-body">
+            <h2 id="pl-modal-name"></h2>
+            <p id="pl-modal-desc" class="pl-modal-desc"></p>
+            <div id="pl-modal-songs" class="pl-modal-songs"></div>
+            <div id="pl-modal-empty" class="pl-modal-empty hidden">
+                <p>歌单里还没有歌曲</p>
+                <p class="playlists-empty-hint">在首页搜索歌曲，点击"+ 歌单"添加</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const listEl = document.getElementById('playlists-list');
+    const loadingEl = document.getElementById('playlists-loading');
+    const emptyEl = document.getElementById('playlists-empty');
+    const createBtn = document.getElementById('create-playlist-btn');
+    const plModal = document.getElementById('playlist-modal');
+    const plModalClose = document.getElementById('playlist-modal-close');
+    const plModalName = document.getElementById('pl-modal-name');
+    const plModalDesc = document.getElementById('pl-modal-desc');
+    const plModalSongs = document.getElementById('pl-modal-songs');
+    const plModalEmpty = document.getElementById('pl-modal-empty');
+
+    function escHtml(str) {
+        const d = document.createElement('div');
+        d.textContent = str;
+        return d.innerHTML;
+    }
+
+    function formatDuration(ms) {
+        if (!ms || ms <= 0) return '--:--';
+        const s = Math.round(ms / 1000);
+        return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    // Load playlists
+    function loadPlaylists() {
+        loadingEl.classList.remove('hidden');
+        listEl.innerHTML = '';
+        emptyEl.classList.add('hidden');
+
+        authFetch('/api/playlists/')
+            .then(r => {
+                if (!r.ok) {
+                    window.location.href = '/login/';
+                    return null;
+                }
+                return r.json();
+            })
+            .then(data => {
+                if (!data) return;
+                loadingEl.classList.add('hidden');
+                const playlists = data.playlists || [];
+                if (playlists.length === 0) {
+                    emptyEl.classList.remove('hidden');
+                    return;
+                }
+                playlists.forEach(p => {
+                    const card = document.createElement('div');
+                    card.className = 'playlist-card';
+                    card.innerHTML = `
+                        <div class="playlist-card-header">
+                            <h3>${escHtml(p.name)}</h3>
+                            <button class="playlist-delete-btn" data-id="${p.id}" title="删除歌单">&times;</button>
+                        </div>
+                        <p class="playlist-card-desc">${escHtml(p.description || '暂无描述')}</p>
+                        <div class="playlist-card-footer">
+                            <span class="playlist-card-count">${p.song_count} 首歌曲</span>
+                        </div>
+                    `;
+                    card.addEventListener('click', (e) => {
+                        if (e.target.closest('.playlist-delete-btn')) return;
+                        openPlaylistDetail(p.id);
+                    });
+                    listEl.appendChild(card);
+                });
+
+                // Delete buttons
+                listEl.querySelectorAll('.playlist-delete-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const id = btn.dataset.id;
+                        if (confirm('确定要删除这个歌单吗？')) {
+                            authFetch(`/api/playlists/${id}/delete/`, { method: 'DELETE' })
+                                .then(r => r.json())
+                                .then(data => {
+                                    if (data.ok) loadPlaylists();
+                                });
+                        }
+                    });
+                });
+            });
+    }
+
+    // Open playlist detail
+    function openPlaylistDetail(id) {
+        authFetch(`/api/playlists/${id}/`)
+            .then(r => r.json())
+            .then(data => {
+                plModalName.textContent = data.name;
+                plModalDesc.textContent = data.description || '';
+                plModalSongs.innerHTML = '';
+                plModalEmpty.classList.add('hidden');
+
+                if (!data.songs || data.songs.length === 0) {
+                    plModalEmpty.classList.remove('hidden');
+                } else {
+                    data.songs.forEach(s => {
+                        const item = document.createElement('div');
+                        item.className = 'pl-song-item';
+                        item.innerHTML = `
+                            <div class="pl-song-info">
+                                <span class="pl-song-name">${escHtml(s.name)}</span>
+                                <span class="pl-song-album">${escHtml(s.album_name || '')}</span>
+                            </div>
+                            <button class="pl-song-remove" data-id="${s.id}" title="移除">&times;</button>
+                        `;
+                        item.querySelector('.pl-song-remove').addEventListener('click', () => {
+                            authFetch(`/api/playlists/${id}/remove-song/${s.id}/`, { method: 'DELETE' })
+                                .then(r => r.json())
+                                .then(data => {
+                                    if (data.ok) {
+                                        item.remove();
+                                        if (!plModalSongs.children.length) {
+                                            plModalEmpty.classList.remove('hidden');
+                                        }
+                                    }
+                                });
+                        });
+                        plModalSongs.appendChild(item);
+                    });
+                }
+
+                plModal.classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
+            });
+    }
+
+    // Close modal
+    plModalClose.addEventListener('click', () => {
+        plModal.classList.add('hidden');
+        document.body.style.overflow = '';
+    });
+    plModal.querySelector('.modal-backdrop').addEventListener('click', () => {
+        plModal.classList.add('hidden');
+        document.body.style.overflow = '';
+    });
+
+    // Create playlist
+    createBtn.addEventListener('click', () => {
+        const name = prompt('输入歌单名称：');
+        if (!name) return;
+        const desc = prompt('输入歌单描述（可选）：') || '';
+        authFetch('/api/playlists/create/', {
+            method: 'POST',
+            body: JSON.stringify({ name, description: desc }),
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.ok) loadPlaylists();
+        });
+    });
+
+    // Initial load
+    loadPlaylists();
+});
+</script>
+{% endblock %}

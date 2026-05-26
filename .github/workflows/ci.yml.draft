@@ -1,0 +1,36 @@
+# CI 自动验证 — 推送到 GitHub 后自动执行
+# 激活: git init && git remote add origin <repo> && mv ci.yml.draft ci.yml
+name: EasonRecommendation CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 安装依赖
+        run: pip install -r requirements.txt
+
+      - name: 数据库迁移检查
+        run: |
+          python manage.py makemigrations songs --check --dry-run
+          python manage.py migrate --run-syncdb
+
+      - name: 运行测试
+        run: python -m pytest songs/ -v
+
+      - name: 收集静态文件
+        run: python manage.py collectstatic --noinput
+
+      - name: Django 检查
+        run: python manage.py check --deploy

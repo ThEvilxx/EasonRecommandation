@@ -1,0 +1,802 @@
+[
+  {
+    "word": "you",
+    "weight": 648
+  },
+  {
+    "word": "不要",
+    "weight": 577
+  },
+  {
+    "word": "为何",
+    "weight": 575
+  },
+  {
+    "word": "世界",
+    "weight": 525
+  },
+  {
+    "word": "一起",
+    "weight": 491
+  },
+  {
+    "word": "to",
+    "weight": 478
+  },
+  {
+    "word": "黄伟文",
+    "weight": 449
+  },
+  {
+    "word": "仍然",
+    "weight": 448
+  },
+  {
+    "word": "陈辉阳",
+    "weight": 442
+  },
+  {
+    "word": "Chan",
+    "weight": 401
+  },
+  {
+    "word": "幸福",
+    "weight": 400
+  },
+  {
+    "word": "不到",
+    "weight": 399
+  },
+  {
+    "word": "陈奕迅",
+    "weight": 396
+  },
+  {
+    "word": "永远",
+    "weight": 384
+  },
+  {
+    "word": "快乐",
+    "weight": 378
+  },
+  {
+    "word": "爱情",
+    "weight": 372
+  },
+  {
+    "word": "相信",
+    "weight": 368
+  },
+  {
+    "word": "拥抱",
+    "weight": 362
+  },
+  {
+    "word": "一生",
+    "weight": 359
+  },
+  {
+    "word": "Eric",
+    "weight": 356
+  },
+  {
+    "word": "Kwok",
+    "weight": 356
+  },
+  {
+    "word": "不必",
+    "weight": 337
+  },
+  {
+    "word": "发现",
+    "weight": 335
+  },
+  {
+    "word": "不想",
+    "weight": 328
+  },
+  {
+    "word": "寂寞",
+    "weight": 327
+  },
+  {
+    "word": "得到",
+    "weight": 317
+  },
+  {
+    "word": "Kong",
+    "weight": 313
+  },
+  {
+    "word": "难道",
+    "weight": 312
+  },
+  {
+    "word": "游戏",
+    "weight": 310
+  },
+  {
+    "word": "by",
+    "weight": 301
+  },
+  {
+    "word": "明白",
+    "weight": 299
+  },
+  {
+    "word": "失去",
+    "weight": 284
+  },
+  {
+    "word": "christmas",
+    "weight": 283
+  },
+  {
+    "word": "记得",
+    "weight": 280
+  },
+  {
+    "word": "这个",
+    "weight": 276
+  },
+  {
+    "word": "制作",
+    "weight": 275
+  },
+  {
+    "word": "情人",
+    "weight": 269
+  },
+  {
+    "word": "一世",
+    "weight": 267
+  },
+  {
+    "word": "就算",
+    "weight": 265
+  },
+  {
+    "word": "朋友",
+    "weight": 264
+  },
+  {
+    "word": "一天",
+    "weight": 263
+  },
+  {
+    "word": "眼泪",
+    "weight": 263
+  },
+  {
+    "word": "it",
+    "weight": 263
+  },
+  {
+    "word": "爱是",
+    "weight": 262
+  },
+  {
+    "word": "未来",
+    "weight": 257
+  },
+  {
+    "word": "林夕",
+    "weight": 250
+  },
+  {
+    "word": "有没有",
+    "weight": 250
+  },
+  {
+    "word": "一次",
+    "weight": 250
+  },
+  {
+    "word": "时间",
+    "weight": 246
+  },
+  {
+    "word": "不可",
+    "weight": 238
+  },
+  {
+    "word": "拥有",
+    "weight": 236
+  },
+  {
+    "word": "the",
+    "weight": 236
+  },
+  {
+    "word": "真的",
+    "weight": 235
+  },
+  {
+    "word": "原来",
+    "weight": 234
+  },
+  {
+    "word": "生命",
+    "weight": 233
+  },
+  {
+    "word": "do",
+    "weight": 232
+  },
+  {
+    "word": "la",
+    "weight": 230
+  },
+  {
+    "word": "00",
+    "weight": 229
+  },
+  {
+    "word": "这么",
+    "weight": 227
+  },
+  {
+    "word": "留下",
+    "weight": 224
+  },
+  {
+    "word": "不再",
+    "weight": 223
+  },
+  {
+    "word": "只得",
+    "weight": 221
+  },
+  {
+    "word": "生活",
+    "weight": 221
+  },
+  {
+    "word": "只有",
+    "weight": 219
+  },
+  {
+    "word": "开心",
+    "weight": 218
+  },
+  {
+    "word": "还有",
+    "weight": 214
+  },
+  {
+    "word": "所有",
+    "weight": 214
+  },
+  {
+    "word": "怀念",
+    "weight": 214
+  },
+  {
+    "word": "没法",
+    "weight": 211
+  },
+  {
+    "word": "多么",
+    "weight": 211
+  },
+  {
+    "word": "不知",
+    "weight": 210
+  },
+  {
+    "word": "从前",
+    "weight": 209
+  },
+  {
+    "word": "感觉",
+    "weight": 207
+  },
+  {
+    "word": "Lonely",
+    "weight": 207
+  },
+  {
+    "word": "这种",
+    "weight": 206
+  },
+  {
+    "word": "no",
+    "weight": 205
+  },
+  {
+    "word": "能够",
+    "weight": 205
+  },
+  {
+    "word": "Ba",
+    "weight": 205
+  },
+  {
+    "word": "每个",
+    "weight": 204
+  },
+  {
+    "word": "改变",
+    "weight": 204
+  },
+  {
+    "word": "愉快",
+    "weight": 204
+  },
+  {
+    "word": "Merry",
+    "weight": 203
+  },
+  {
+    "word": "我会",
+    "weight": 201
+  },
+  {
+    "word": "完美",
+    "weight": 199
+  },
+  {
+    "word": "离开",
+    "weight": 198
+  },
+  {
+    "word": "心中",
+    "weight": 198
+  },
+  {
+    "word": "明日",
+    "weight": 198
+  },
+  {
+    "word": "we",
+    "weight": 198
+  },
+  {
+    "word": "一句",
+    "weight": 197
+  },
+  {
+    "word": "...",
+    "weight": 197
+  },
+  {
+    "word": "忘记",
+    "weight": 195
+  },
+  {
+    "word": "me",
+    "weight": 195
+  },
+  {
+    "word": "甚么",
+    "weight": 190
+  },
+  {
+    "word": "恋爱",
+    "weight": 190
+  },
+  {
+    "word": "不怕",
+    "weight": 188
+  },
+  {
+    "word": "Davy",
+    "weight": 187
+  },
+  {
+    "word": "so",
+    "weight": 187
+  },
+  {
+    "word": "别人",
+    "weight": 186
+  },
+  {
+    "word": "几多",
+    "weight": 186
+  },
+  {
+    "word": "忘掉",
+    "weight": 184
+  },
+  {
+    "word": "01",
+    "weight": 184
+  },
+  {
+    "word": "期望",
+    "weight": 183
+  },
+  {
+    "word": "02",
+    "weight": 181
+  },
+  {
+    "word": "即使",
+    "weight": 179
+  },
+  {
+    "word": "害怕",
+    "weight": 178
+  },
+  {
+    "word": "分手",
+    "weight": 178
+  },
+  {
+    "word": "我要",
+    "weight": 178
+  },
+  {
+    "word": "终于",
+    "weight": 178
+  },
+  {
+    "word": "有人",
+    "weight": 178
+  },
+  {
+    "word": "就是",
+    "weight": 178
+  },
+  {
+    "word": "宁愿",
+    "weight": 177
+  },
+  {
+    "word": "要是",
+    "weight": 176
+  },
+  {
+    "word": "心里",
+    "weight": 175
+  },
+  {
+    "word": "未够",
+    "weight": 175
+  },
+  {
+    "word": "美丽",
+    "weight": 175
+  },
+  {
+    "word": "不够",
+    "weight": 174
+  },
+  {
+    "word": "承受",
+    "weight": 174
+  },
+  {
+    "word": "re",
+    "weight": 174
+  },
+  {
+    "word": "at",
+    "weight": 173
+  },
+  {
+    "word": "大概",
+    "weight": 173
+  },
+  {
+    "word": "看到",
+    "weight": 172
+  },
+  {
+    "word": "接受",
+    "weight": 171
+  },
+  {
+    "word": "Music",
+    "weight": 171
+  },
+  {
+    "word": "今晚",
+    "weight": 170
+  },
+  {
+    "word": "双手",
+    "weight": 169
+  },
+  {
+    "word": "故事",
+    "weight": 167
+  },
+  {
+    "word": "孤单",
+    "weight": 166
+  },
+  {
+    "word": "日子",
+    "weight": 166
+  },
+  {
+    "word": "and",
+    "weight": 166
+  },
+  {
+    "word": "沉默",
+    "weight": 165
+  },
+  {
+    "word": "宇宙",
+    "weight": 164
+  },
+  {
+    "word": "没人",
+    "weight": 164
+  },
+  {
+    "word": "一种",
+    "weight": 164
+  },
+  {
+    "word": "天天",
+    "weight": 163
+  },
+  {
+    "word": "欣赏",
+    "weight": 163
+  },
+  {
+    "word": "头痛",
+    "weight": 162
+  },
+  {
+    "word": "merry",
+    "weight": 160
+  },
+  {
+    "word": "留在",
+    "weight": 159
+  },
+  {
+    "word": "可惜",
+    "weight": 159
+  },
+  {
+    "word": "想到",
+    "weight": 159
+  },
+  {
+    "word": "总有",
+    "weight": 157
+  },
+  {
+    "word": "失恋",
+    "weight": 156
+  },
+  {
+    "word": "爱上你",
+    "weight": 153
+  },
+  {
+    "word": "一秒",
+    "weight": 151
+  },
+  {
+    "word": "何以",
+    "weight": 151
+  },
+  {
+    "word": "感情",
+    "weight": 151
+  },
+  {
+    "word": "彼此",
+    "weight": 150
+  },
+  {
+    "word": "You",
+    "weight": 150
+  },
+  {
+    "word": "不敢",
+    "weight": 150
+  },
+  {
+    "word": "好奇",
+    "weight": 150
+  },
+  {
+    "word": "Leung",
+    "weight": 149
+  },
+  {
+    "word": "爱人",
+    "weight": 149
+  },
+  {
+    "word": "人生",
+    "weight": 148
+  },
+  {
+    "word": "想起",
+    "weight": 148
+  },
+  {
+    "word": "lonely",
+    "weight": 148
+  },
+  {
+    "word": "努力",
+    "weight": 147
+  },
+  {
+    "word": "不管",
+    "weight": 147
+  },
+  {
+    "word": "mi",
+    "weight": 147
+  },
+  {
+    "word": "身体",
+    "weight": 146
+  },
+  {
+    "word": "清楚",
+    "weight": 145
+  },
+  {
+    "word": "怀疑",
+    "weight": 143
+  },
+  {
+    "word": "习惯",
+    "weight": 143
+  },
+  {
+    "word": "呼吸",
+    "weight": 143
+  },
+  {
+    "word": "Jerald",
+    "weight": 141
+  },
+  {
+    "word": "找到",
+    "weight": 141
+  },
+  {
+    "word": "感动",
+    "weight": 141
+  },
+  {
+    "word": "身边",
+    "weight": 141
+  },
+  {
+    "word": "慢慢",
+    "weight": 141
+  },
+  {
+    "word": "ri",
+    "weight": 140
+  },
+  {
+    "word": "实在",
+    "weight": 139
+  },
+  {
+    "word": "妒忌",
+    "weight": 137
+  },
+  {
+    "word": "听到",
+    "weight": 136
+  },
+  {
+    "word": "是否",
+    "weight": 136
+  },
+  {
+    "word": "my",
+    "weight": 136
+  },
+  {
+    "word": "good",
+    "weight": 136
+  },
+  {
+    "word": "Ltd",
+    "weight": 135
+  },
+  {
+    "word": "安慰",
+    "weight": 135
+  },
+  {
+    "word": "别要",
+    "weight": 135
+  },
+  {
+    "word": "真心",
+    "weight": 134
+  },
+  {
+    "word": "当初",
+    "weight": 133
+  },
+  {
+    "word": "It",
+    "weight": 133
+  },
+  {
+    "word": "挂念",
+    "weight": 132
+  },
+  {
+    "word": "珍惜",
+    "weight": 132
+  },
+  {
+    "word": "talk",
+    "weight": 132
+  },
+  {
+    "word": "渴望",
+    "weight": 131
+  },
+  {
+    "word": "摩天轮",
+    "weight": 131
+  },
+  {
+    "word": "笑话",
+    "weight": 131
+  },
+  {
+    "word": "今日",
+    "weight": 131
+  },
+  {
+    "word": "只要",
+    "weight": 131
+  },
+  {
+    "word": "从来",
+    "weight": 130
+  },
+  {
+    "word": "沉睡",
+    "weight": 130
+  },
+  {
+    "word": "眼睛",
+    "weight": 130
+  },
+  {
+    "word": "只能",
+    "weight": 129
+  },
+  {
+    "word": "无论",
+    "weight": 129
+  },
+  {
+    "word": "必须",
+    "weight": 129
+  },
+  {
+    "word": "赤裸",
+    "weight": 128
+  },
+  {
+    "word": "灿烂",
+    "weight": 128
+  },
+  {
+    "word": "重言",
+    "weight": 128
+  },
+  {
+    "word": "爱丽斯",
+    "weight": 128
+  },
+  {
+    "word": "love",
+    "weight": 128
+  }
+]

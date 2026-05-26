@@ -1,0 +1,27 @@
+# Pre-commit hooks — AI 外部护栏，在 git commit 前自动执行
+# 安装: pip install pre-commit && pre-commit install
+#
+# 每次 commit 时自动:
+#   1. 检查是否误提交 secret/key
+#   2. 检查 Python 语法错误
+#   3. 统一行尾和文件结尾
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+        exclude: ^static/data/word_freq\.json$
+      - id: detect-private-key
+      - id: check-added-large-files
+        args: ['--maxkb=500']
+      - id: detect-aws-credentials
+      - id: check-merge-conflict
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.18.0
+    hooks:
+      - id: gitleaks

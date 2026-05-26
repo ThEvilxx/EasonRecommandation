@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}我的收藏 - 陈奕迅歌曲推荐{% endblock %}
+
+{% block content %}
+<main class="stats-page">
+    <section class="stats-header">
+        <h2>我的收藏</h2>
+        <p>你收藏的所有歌曲</p>
+    </section>
+
+    <div id="fav-loading" class="loading">
+        <div class="spinner"></div>
+        <span>加载中...</span>
+    </div>
+
+    <div id="fav-list" class="song-grid"></div>
+
+    <div id="fav-empty" class="playlists-empty hidden">
+        <p>你还没有收藏歌曲</p>
+        <p class="playlists-empty-hint">在首页浏览歌曲，点击心形按钮收藏</p>
+    </div>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const listEl = document.getElementById('fav-list');
+    const loadingEl = document.getElementById('fav-loading');
+    const emptyEl = document.getElementById('fav-empty');
+
+    function escHtml(str) {
+        const d = document.createElement('div');
+        d.textContent = str;
+        return d.innerHTML;
+    }
+
+    function loadFavorites() {
+        loadingEl.classList.remove('hidden');
+        listEl.innerHTML = '';
+        emptyEl.classList.add('hidden');
+
+        authFetch('/api/favorites/')
+            .then(r => {
+                if (!r.ok) {
+                    window.location.href = '/login/';
+                    return null;
+                }
+                return r.json();
+            })
+            .then(data => {
+                if (!data) return;
+                loadingEl.classList.add('hidden');
+                const songs = data.songs || [];
+                if (songs.length === 0) {
+                    emptyEl.classList.remove('hidden');
+                    return;
+                }
+                songs.forEach(s => {
+                    const card = document.createElement('div');
+                    card.className = 'song-card';
+                    const tags = (s.style_tags || []).map(t => {
+                        const name = t.name || t;
+                        const cat = t.category || '';
+                        return `<span class="tag tag-${cat}">${escHtml(name)}</span>`;
+                    }).join('');
+                    card.innerHTML = `
+                        <div class="song-card-header">
+                            <h3 class="song-name">${escHtml(s.name)}</h3>
+                            <button class="fav-remove-btn" data-id="${s.id}" title="取消收藏">&times;</button>
+                        </div>
+                        <p class="song-album">${escHtml(s.album_name || '未知专辑')}${s.album_year ? ' · ' + s.album_year : ''}</p>
+                        <div class="song-meta">
+                            <div class="popularity-bar"><div class="popularity-fill" style="width:${s.popularity || 0}%"></div></div>
+                            <span class="popularity-num">${s.popularity || 0}</span>
+                        </div>
+                        <div class="song-tags">${tags}</div>
+                    `;
+                    card.addEventListener('click', (e) => {
+                        if (e.target.closest('.fav-remove-btn')) return;
+                        window.location.href = `/?open_song=${s.id}`;
+                    });
+                    listEl.appendChild(card);
+                });
+
+                // Remove buttons
+                listEl.querySelectorAll('.fav-remove-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const id = btn.dataset.id;
+                        authFetch('/api/favorites/remove/', {
+                            method: 'POST',
+                            body: JSON.stringify({ song_id: parseInt(id) }),
+                        })
+                        .then(r => r.json())
+                        .then(data => {
+                            if (data.ok) loadFavorites();
+                        });
+                    });
+                });
+            });
+    }
+
+    loadFavorites();
+});
+</script>
+{% endblock %}

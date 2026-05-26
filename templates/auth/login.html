@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}登录 - 陈奕迅歌曲推荐{% endblock %}
+
+{% block content %}
+<main>
+    <section class="auth-page">
+        <div class="auth-card">
+            <h2>登录</h2>
+            <p class="auth-subtitle">欢迎回来</p>
+            <div id="login-error" class="auth-error hidden"></div>
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="username">用户名</label>
+                    <input type="text" id="username" name="username" placeholder="请输入用户名" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label for="password">密码</label>
+                    <input type="password" id="password" name="password" placeholder="请输入密码" required autocomplete="current-password">
+                </div>
+                <button type="submit" class="btn-primary btn-full">登录</button>
+            </form>
+            <p class="auth-switch">还没有账号？<a href="/register/">立即注册</a></p>
+        </div>
+    </section>
+</main>
+
+<script>
+document.getElementById('login-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const errorEl = document.getElementById('login-error');
+    errorEl.classList.add('hidden');
+
+    authFetch('/api/auth/login/', {
+        method: 'POST',
+        body: JSON.stringify({
+            username: document.getElementById('username').value,
+            password: document.getElementById('password').value,
+        }),
+    })
+    .then(r => r.json().then(data => ({ ok: r.ok, data })))
+    .then(({ ok, data }) => {
+        if (!ok) {
+            errorEl.textContent = data.error || '登录失败';
+            errorEl.classList.remove('hidden');
+            return;
+        }
+        currentUser = data.user;
+        updateNav();
+        window.location.href = '/';
+    })
+    .catch(() => {
+        errorEl.textContent = '网络错误，请重试';
+        errorEl.classList.remove('hidden');
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}歌词猜歌 - 陈奕迅歌曲推荐{% endblock %}
+
+{% block content %}
+<main class="game-page">
+    <!-- Tab Navigation -->
+    <div class="game-tabs">
+        <button class="game-tab active" data-tab="free">自由模式</button>
+        <button class="game-tab" data-tab="daily">每日挑战</button>
+        <button class="game-tab" data-tab="leaderboard">排行榜</button>
+    </div>
+
+    <!-- Free Mode -->
+    <div id="tab-free" class="game-tab-content">
+        <!-- Question Count + Difficulty Selection -->
+        <section id="game-difficulty" class="game-section">
+            <h2>选择题量</h2>
+            <div class="round-count-selector" id="round-count-selector">
+                <button class="round-count-btn" data-count="1">1 题</button>
+                <button class="round-count-btn" data-count="3">3 题</button>
+                <button class="round-count-btn active" data-count="5">5 题</button>
+                <button class="round-count-btn" data-count="10">10 题</button>
+                <button class="round-count-btn" data-count="15">15 题</button>
+            </div>
+            <h2 style="margin-top:1.5rem">选择难度</h2>
+            <div class="difficulty-cards">
+                <div class="difficulty-card" data-difficulty="easy">
+                    <div class="diff-icon">😊</div>
+                    <h3>简单</h3>
+                    <p>显示4行歌词</p>
+                    <p class="diff-score">基础分 ×1</p>
+                </div>
+                <div class="difficulty-card" data-difficulty="medium">
+                    <div class="diff-icon">🤔</div>
+                    <h3>中等</h3>
+                    <p>显示2行歌词</p>
+                    <p class="diff-score">基础分 ×2</p>
+                </div>
+                <div class="difficulty-card" data-difficulty="hard">
+                    <div class="diff-icon">🔥</div>
+                    <h3>困难</h3>
+                    <p>只显示1行歌词</p>
+                    <p class="diff-score">基础分 ×3</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Question Screen -->
+        <section id="game-question" class="game-section hidden">
+            <div class="game-progress">
+                <span>第 <strong id="game-round-num">1</strong> / <strong id="game-round-total">5</strong> 题</span>
+                <div class="game-timer" id="game-timer">0.0s</div>
+                <button id="quit-btn" class="quit-btn" title="退出游戏">✕ 退出</button>
+            </div>
+            <div class="game-snippet-card">
+                <p class="game-snippet-label">根据歌词猜歌名：</p>
+                <pre id="game-snippet" class="game-snippet"></pre>
+            </div>
+            <div id="game-options" class="game-options"></div>
+            <div id="game-feedback" class="game-feedback hidden"></div>
+        </section>
+
+        <!-- Summary Screen -->
+        <section id="game-summary" class="game-section hidden">
+            <h2>游戏结束</h2>
+            <div class="summary-stats">
+                <div class="summary-stat">
+                    <span class="summary-value" id="summary-score">0</span>
+                    <span class="summary-label">总分</span>
+                </div>
+                <div class="summary-stat">
+                    <span class="summary-value" id="summary-correct">0/10</span>
+                    <span class="summary-label">正确率</span>
+                </div>
+                <div class="summary-stat">
+                    <span class="summary-value" id="summary-streak">0</span>
+                    <span class="summary-label">最高连胜</span>
+                </div>
+            </div>
+            <div class="summary-actions">
+                <button id="play-again-btn" class="btn-primary">再来一局</button>
+            </div>
+        </section>
+    </div>
+
+    <!-- Daily Challenge -->
+    <div id="tab-daily" class="game-tab-content hidden">
+        <section id="daily-loading" class="game-section">
+            <div class="loading">
+                <div class="spinner"></div>
+                <span>加载中...</span>
+            </div>
+        </section>
+
+        <section id="daily-question" class="game-section hidden">
+            <h2>今日挑战</h2>
+            <div class="game-snippet-card">
+                <p class="game-snippet-label">根据歌词猜歌名：</p>
+                <pre id="daily-snippet" class="game-snippet"></pre>
+            </div>
+            <div id="daily-options" class="game-options"></div>
+            <div id="daily-feedback" class="game-feedback hidden"></div>
+        </section>
+
+        <section id="daily-done" class="game-section hidden">
+            <h2>今日已完成</h2>
+            <div id="daily-result" class="daily-result"></div>
+        </section>
+    </div>
+
+    <!-- Leaderboard -->
+    <div id="tab-leaderboard" class="game-tab-content hidden">
+        <section class="game-section">
+            <h2>排行榜</h2>
+            <div id="leaderboard-loading" class="loading">
+                <div class="spinner"></div>
+                <span>加载中...</span>
+            </div>
+            <div id="leaderboard-list" class="leaderboard-list"></div>
+            <details class="scoring-rules">
+                <summary>计分规则</summary>
+                <div class="scoring-formula">
+                    <p><strong>单局得分 = 正确率 × 难度系数 × 速度系数 × 题量系数 × 100</strong></p>
+                    <table>
+                        <tr><th>因子</th><th>取值</th></tr>
+                        <tr><td>正确率</td><td>答对题数 ÷ 总题数（全对 = 1.0）</td></tr>
+                        <tr><td>难度系数</td><td>简单 0.8 / 中等 1.0 / 困难 1.2</td></tr>
+                        <tr><td>速度系数</td><td>均速 &lt;3s = 1.2 / &lt;6s = 1.0 / &lt;10s = 0.8 / ≥10s = 0.6</td></tr>
+                        <tr><td>题量系数</td><td>题数 ÷ 5</td></tr>
+                    </table>
+                    <p class="scoring-note">每局新游戏自动清除上一局成绩，排行榜只保留每人最新一局分数</p>
+                </div>
+            </details>
+        </section>
+    </div>
+
+    <!-- User Stats -->
+    <section id="user-stats" class="game-stats-bar hidden">
+        <span>总分: <strong id="user-total-score">0</strong></span>
+        <span>正确率: <strong id="user-accuracy">0%</strong></span>
+        <span>连胜: <strong id="user-streak">0</strong></span>
+        <span>排名: <strong id="user-rank">-</strong></span>
+    </section>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/game.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,291 @@
+●M方案已写入计划文件。核心要点总结：
+
+  - 架构：新增 3 个核心文件（llm_client.py + agent_tools.py + agent_views.py）+ 2 个前端文件（CSS + JS），修改 5
+  个现有文件
+  - Agent 循环：Tool-use loop，最多 5 轮迭代，支持 DeepSeek/Qwen 可切换
+  - 前端：首页右下角聊天气泡，不改变任何现有页面
+  - 成本：单次对话约 ¥0.01，PythonAnywhere 免费版即可部署t
+  - 9 步实施：从环境准备到端到端测试，每步可独立验证
+
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── Ready to code?
+
+ Here is Claude's plan:
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌ MVP: 陈奕迅歌曲推荐系统 → 对话式 AI Agent 升级方案
+
+ Context
+
+ 当前项目是一个功能完整的 Django Web
+ 应用（陈奕迅歌曲推荐系统），具备多维筛选、心情推荐、猜歌游戏、数据可视化、收藏歌单等功能。但它属于"AI-powered
+ 工具"——用户输入请求 → 系统返回结果 → 结束，没有自主决策-执行-观察的闭环。
+
+ 本方案在不动现有任何功能的前提下，新增一个对话式 Agent 聊天组件，让系统同时作为 Web 应用和 AI Agent 运行。
+
+ 技术决策总览
+
+ ┌────────────┬───────────────────────────────────────┬──────────────────────────────────────────────┐
+ │    决策    │                 选择                  │                     理由                     │
+ ├────────────┼───────────────────────────────────────┼──────────────────────────────────────────────┤
+ │ LLM        │ DeepSeek API（默认）/ Qwen3 可选      │ OpenAI 兼容接口，成本低，中文好              │
+ ├────────────┼───────────────────────────────────────┼──────────────────────────────────────────────┤
+ │ Agent 循环 │ Tool-use loop（最多 5 轮迭代）        │ 比 ReAct 简单，足以覆盖推荐+收藏+歌单场景    │
+ ├────────────┼───────────────────────────────────────┼──────────────────────────────────────────────┤
+ │ 响应方式   │ 非流式（non-streaming）               │ PythonAnywhere WSGI 不支持长连接；实现更简单 │
+ ├────────────┼───────────────────────────────────────┼──────────────────────────────────────────────┤
+ │ 工具封装   │ 直接调用 Django ORM（不自调用 HTTP）  │ 零代码重复，复用现有查询逻辑                 │
+ ├────────────┼───────────────────────────────────────┼──────────────────────────────────────────────┤
+ │ 认证模型   │ 匿名用户=基础推荐，登录用户=全部工具  │ 与现有 authFetch() 模式一致                  │
+ ├────────────┼───────────────────────────────────────┼──────────────────────────────────────────────┤
+ │ 对话存储   │ SQLite（Conversation + Message 模型） │ 零成本持久化，MVP 阶段足够                   │
+ ├────────────┼───────────────────────────────────────┼──────────────────────────────────────────────┤
+ │ 前端       │ Vanilla JS 浮窗注入 base.html         │ 无框架依赖，匹配现有技术栈                   │
+ ├────────────┼───────────────────────────────────────┼──────────────────────────────────────────────┤
+ │ API 成本   │ ~¥0.01/对话（DeepSeek 定价）          │ 极低成本                                     │
+ └────────────┴───────────────────────────────────────┴──────────────────────────────────────────────┘
+
+ ---
+ 架构图
+
+ 用户浏览器
+   │
+   ├─ 现有筛选界面（不动）
+   │
+   └─ 新增：右下角聊天浮窗
+        │
+        ▼ POST /api/chat/send/
+   [agent_views.py] ─ Agent Loop ─┐
+        │                          │
+        ├─ [llm_client.py] ── DeepSeek/Qwen API
+        │                          │
+        └─ [agent_tools.py] ── 调用 Django ORM（复用现有逻辑）
+                                   │
+                                   ▼
+                       [Conversation + Message 模型 → SQLite]
+
+ Agent Loop 流程
+
+ 1. 用户发送消息
+ 2. 构建上下文：[system_prompt] + [最近 20 条历史] + [新消息]
+ 3. 调用 LLM（带 tool definitions）
+ 4. LLM 返回 tool_calls？
+    ├─ 是 → 执行工具 → 结果追加到上下文 → 回到步骤 3
+    └─ 否 → 返回文本回复给用户
+ 5. 最多 5 轮工具调用，超过则强制返回文本
+
+ ---
+ 新增数据模型
+
+ 在 songs/models.py 末尾追加：
+
+ class Conversation(models.Model):
+     user = ForeignKey(User, null=True, blank=True, related_name='conversations')
+     title = CharField(max_length=200, blank=True)
+     created_at / updated_at (auto)
+
+ class Message(models.Model):
+     conversation = ForeignKey(Conversation, related_name='messages')
+     role = CharField(choices=['user', 'assistant', 'tool'])
+     content = TextField(blank=True)
+     tool_calls_json = JSONField(null=True, blank=True)  # assistant 消息的工具调用记录
+     tool_call_id = CharField(max_length=100, blank=True)  # tool 消息关联的 call id
+     created_at (auto)
+
+ ---
+ 新增文件
+
+ 1. songs/llm_client.py — LLM 适配层
+
+ - 抽象基类 LLMProvider + ChatResponse / ToolCall 数据类
+ - OpenAICompatProvider：封装 openai SDK，处理 tool calls 格式转换
+ - DeepSeekProvider / QwenProvider：指定 base_url 和默认 model
+ - get_llm() 工厂函数：读取 LLM_PROVIDER 环境变量，返回对应 provider
+
+ 依赖：openai>=1.0.0
+
+ 2. songs/agent_tools.py — Agent 工具集
+
+ 工具定义（LLM function calling schema）：
+ - search_songs — 搜索歌曲（关键词/热度/年份/专辑/风格）
+ - get_song_detail — 获取歌曲详情（歌词/封面/标签）
+ - mood_recommend — 心情推荐
+ - similar_songs — 相似歌曲推荐
+ - daily_recommend — 每日推荐
+ - list_albums / list_styles — 列出专辑/风格标签
+ - add_favorite / remove_favorite / list_favorites — 收藏管理（需登录）
+ - create_playlist / list_playlists / add_to_playlist / remove_from_playlist — 歌单管理（需登录）
+
+ 工具实现：直接调用 Django ORM，复用 views.py、recommend_views.py、social_views.py 中的查询逻辑（_song_to_dict() 等）。
+
+ 权限分离：ANON_TOOL_MAP（6 个基础工具）vs AUTH_TOOL_MAP（14 个全功能工具）。
+
+ 3. songs/agent_views.py — Agent API 端点
+
+ ┌────────┬──────────────────────────────────────┬─────────────────┬───────────────────────────────────────────────┐
+ │  方法  │                 路径                 │     需登录      │                     功能                      │
+ ├────────┼──────────────────────────────────────┼─────────────────┼───────────────────────────────────────────────┤
+ │ POST   │ /api/chat/send/                      │ 否              │ {message, conversation_id?} → Agent 回复 +    │
+ │        │                                      │                 │ 工具调用日志                                  │
+ ├────────┼──────────────────────────────────────┼─────────────────┼───────────────────────────────────────────────┤
+ │ GET    │ /api/chat/conversations/             │ 可选            │ 对话列表                                      │
+ ├────────┼──────────────────────────────────────┼─────────────────┼───────────────────────────────────────────────┤
+ │ GET    │ /api/chat/conversations/<id>/        │ 否（owner       │ 对话历史                                      │
+ │        │                                      │ check）         │                                               │
+ ├────────┼──────────────────────────────────────┼─────────────────┼───────────────────────────────────────────────┤
+ │ DELETE │ /api/chat/conversations/<id>/delete/ │ 否（owner       │ 删除对话                                      │
+ │        │                                      │ check）         │                                               │
+ └────────┴──────────────────────────────────────┴─────────────────┴───────────────────────────────────────────────┘
+
+ 核心 chat_send 实现：解析请求 → 获取/创建 Conversation → 保存用户 Message → 构建 LLM 上下文 → Agent loop（最多 5 轮）
+ → 保存最终回复 → 返回 JSON。
+
+ 4. static/css/chat-widget.css — 聊天浮窗样式
+
+ - .chat-bubble：右下角 56px 圆形紫色渐变按钮
+ - .chat-panel：380×520px 毛玻璃面板，滑入动画
+ - .chat-message-user / .chat-message-bot / .chat-message-tool：三种消息气泡
+ - .chat-song-card：内联歌曲卡片，复用现有卡片样式
+ - 移动端全屏适配（<480px）
+
+ 5. static/js/chat-widget.js — 聊天浮窗逻辑
+
+ - ChatWidget 类：管理气泡/面板 DOM、打开/关闭、发送消息、渲染回复
+ - 使用现有 authFetch() 进行 CSRF 保护的请求
+ - 回复中渲染内联歌曲卡片，点击调用现有 openModal()
+ - 将 conversation_id 存入 localStorage 实现跨刷新保持
+ - 加载动画、错误 toast、自动滚动到底部
+
+ ---
+ 修改的现有文件
+
+ ┌───────────────────────────┬──────────────────────────────────────────────────────────────────────────┐
+ │           文件            │                                   变更                                   │
+ ├───────────────────────────┼──────────────────────────────────────────────────────────────────────────┤
+ │ songs/models.py           │ 追加 Conversation + Message 模型                                         │
+ ├───────────────────────────┼──────────────────────────────────────────────────────────────────────────┤
+ │ songs/urls.py             │ 添加 4 条 chat API 路由                                                  │
+ ├───────────────────────────┼──────────────────────────────────────────────────────────────────────────┤
+ │ templates/base.html       │ 添加 chat-widget.css 和 chat-widget.js 引用                              │
+ ├───────────────────────────┼──────────────────────────────────────────────────────────────────────────┤
+ │ eason_project/settings.py │ 添加 LLM 配置块（LLM_PROVIDER / LLM_API_KEY / LLM_MODEL / LLM_BASE_URL） │
+ ├───────────────────────────┼──────────────────────────────────────────────────────────────────────────┤
+ │ requirements.txt          │ 添加 openai>=1.0.0                                                       │
+ ├───────────────────────────┼──────────────────────────────────────────────────────────────────────────┤
+ │ readme.md                 │ 添加 Agent 功能说明、环境变量、启动步骤更新（可选）                      │
+ └───────────────────────────┴──────────────────────────────────────────────────────────────────────────┘
+
+ ---
+ 实施步骤
+
+ Step 1: 环境准备
+
+ - pip install openai（添加到 requirements.txt）
+ - 在 settings.py 添加 LLM 配置
+ - 设置 LLM_API_KEY 环境变量
+
+ Step 2: 数据模型
+
+ - 在 models.py 添加 Conversation + Message
+ - python manage.py makemigrations songs
+ - python manage.py migrate
+
+ Step 3: LLM 客户端
+
+ - 创建 songs/llm_client.py
+ - Django shell 验证：get_llm().chat([{"role":"user","content":"你好"}])
+
+ Step 4: Agent 工具
+
+ - 创建 songs/agent_tools.py
+ - Django shell 验证每个工具函数
+
+ Step 5: Agent 视图 + 路由
+
+ - 创建 songs/agent_views.py
+ - 修改 songs/urls.py 添加路由
+ - curl 测试：POST /api/chat/send/ + {"message":"推荐几首伤感的歌"}
+
+ Step 6: 前端 CSS
+
+ - 创建 static/css/chat-widget.css
+
+ Step 7: 前端 JS
+
+ - 创建 static/js/chat-widget.js
+ - python manage.py collectstatic --noinput
+
+ Step 8: 集成到 base.html
+
+ - 添加 CSS/JS 引用
+ - 浏览器验证：首页右下角出现聊天气泡
+
+ Step 9: 端到端测试
+
+ - 匿名用户：搜索、心情推荐、相似歌曲
+ - 登录用户：收藏、歌单管理
+ - 对话持久化：刷新后历史保留
+ - 移动端适配
+ - 异常处理：无效 API key、网络超时、空结果
+
+ ---
+ 验证方案
+
+ A. Django Shell 单元测试
+
+ # LLM 连通性
+ >>> from songs.llm_client import get_llm
+ >>> resp = get_llm().chat([{"role":"user","content":"你好"}])
+
+ # 工具执行
+ >>> from songs.agent_tools import execute_tool
+ >>> from django.contrib.auth.models import AnonymousUser
+ >>> execute_tool("search_songs", {"keyword": "十年"}, AnonymousUser())
+ >>> execute_tool("mood_recommend", {"text": "今天很开心"}, AnonymousUser())
+
+ B. API 测试（curl）
+
+ # 匿名对话
+ curl -X POST localhost:8000/api/chat/send/ \
+   -H "Content-Type: application/json" \
+   -d '{"message":"推荐一首开心的歌"}'
+ # → 返回 conversation_id + reply + tool_calls
+
+ # 跟进对话
+ curl -X POST localhost:8000/api/chat/send/ \
+   -H "Content-Type: application/json" \
+   -d '{"message":"有抒情的吗？","conversation_id":1}'
+ # → Agent 应该记住上文
+
+ # 查看对话历史
+ curl localhost:8000/api/chat/conversations/1/
+
+ C. 浏览器端到端
+
+ 1. 打开首页 → 右下角出现聊天气泡
+ 2. 点击气泡 → 面板打开
+ 3. 输入"推荐几首摇滚的歌" → 显示推荐 + 内联歌曲卡片
+ 4. 点击歌曲卡片 → 弹出详情模态框
+ 5. 关闭面板，刷新页面 → 重新打开，对话保留
+ 6. 登录 → 输入"收藏刚刚推荐的歌" → Agent 执行收藏
+ 7. 输入"把已收藏的歌放到一个新歌单'最爱'" → Agent 创建歌单并添加
+
+ D. 成本估算
+
+ - DeepSeek API 定价：输入 ~¥1/百万 token，输出 ~¥2/百万 token
+ - 单次对话（3 轮）：~9000 输入 tokens + ~900 输出 tokens ≈ ¥0.01
+ - 1000 次对话 ≈ ¥10
+ - 对 PythonAnywhere 免费版完全可行
+
+ ---
+ LLM 配置环境变量
+
+ # 必填
+ LLM_API_KEY=sk-your-deepseek-api-key
+
+ # 可选（默认值即可用）
+ LLM_PROVIDER=deepseek    # deepseek | qwen
+ LLM_MODEL=deepseek-chat  # 或 qwen-turbo
+ LLM_BASE_URL=            # 留空使用默认值
+
+ 切换 Qwen 时只需改：
+ LLM_PROVIDER=qwen
+ LLM_API_KEY=sk-your-qwen-api-key
+ LLM_MODEL=qwen-turbo
